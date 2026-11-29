@@ -175,6 +175,9 @@ importers:
       diff:
         specifier: ^9.0.0
         version: 9.0.0
+      entities:
+        specifier: ^7.0.1
+        version: 7.0.1
       execa:
         specifier: ^10.2.1
         version: 10.2.1

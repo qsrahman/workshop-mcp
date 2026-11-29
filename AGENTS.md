@@ -40,7 +40,7 @@ Before finishing a change, run `pnpm validate` (build, typecheck, test, format c
 
 - Match the existing style; run prettier rather than hand-formatting.
 - Built-ins already in use: `util.parseArgs`, `util.stripVTControlCharacters`, `buffer.isUtf8`, `TextDecoder`, `FileHandle`, `String.replaceAll`, `timers/promises` (in tests). Use stable APIs only: `engines` is `>=22`, so avoid `import.meta.main` (22.18+), `worker_threads.locks` (24.5+, experimental) and `util.diff` (experimental, no unified-diff output).
-- Prefer Node built-ins and already-installed deps (`zod`, `diff`, `execa`, `@modelcontextprotocol/server`) over hand-rolled code.
+- Prefer Node built-ins and already-installed deps (`zod`, `diff`, `execa`, `entities`, `@modelcontextprotocol/server`) over hand-rolled code.
 - Keep it minimal. Do not add features, abstractions or tools that were not requested.
 - **Refactor-only commits** (no change in behaviour is intended) follow three rules, because 0.3.4 shipped two regressions from such commits that the tests did not catch:
   - Cover first. Run `pnpm test:coverage` and, for the code being touched, add a test for any uncovered line or branch in a separate commit before refactoring it. A behaviour-neutral change is only checked by tests that run the code.

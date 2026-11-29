@@ -115,6 +115,35 @@ describe('web_search results', () => {
     expect(text).not.toContain(KEY)
   })
 
+  it('shows titles and descriptions as text, not with HTML entities', async () => {
+    fake.replies.push({
+      body: webBody([
+        {
+          title: 'optional&lt;T &amp;&gt; fails',
+          url: 'https://example.com/?a=1&amp;b=2',
+          description: 'no member named &#x27;construct&#x27; &quot;here&quot;',
+        },
+      ]),
+    })
+    const text = await brave.web({ query: 'x' })
+    expect(text).toContain('1. optional<T &> fails')
+    expect(text).toContain(`no member named 'construct' "here"`)
+    // an address is not HTML: it is passed on as it came
+    expect(text).toContain('https://example.com/?a=1&amp;b=2')
+  })
+
+  it('redacts a key that is written with entities', async () => {
+    const written = [...KEY].map((c) => `&#${c.charCodeAt(0)};`).join('')
+    fake.replies.push({
+      body: webBody([
+        { title: written, url: 'https://x.test', description: written },
+      ]),
+    })
+    const text = await brave.web({ query: 'x' })
+    expect(text).toContain('[redacted]')
+    expect(text).not.toContain(KEY)
+  })
+
   it('says when the spelling was corrected', async () => {
     fake.replies.push({
       body: webBody([{ title: 'T', url: 'https://x.test' }], {

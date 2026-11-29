@@ -7,6 +7,7 @@
 // formatting and the error handling are rewritten for this server. The API key
 // is only ever sent in the X-Subscription-Token header.
 import { setTimeout as sleep } from 'node:timers/promises'
+import { decodeHTML } from 'entities'
 import { z } from 'zod'
 import { wholeEnd } from './text.js'
 
@@ -110,11 +111,18 @@ const redactKey = (text: string, key: string) =>
     ? text.replaceAll(key, '[redacted]')
     : text
 
+// Brave writes titles and descriptions as HTML text (&#x27; for an apostrophe),
+// even without highlight markup. Addresses are not HTML.
+const HTML_FIELDS = new Set(['title', 'description'])
+
 // Every string is redacted as the body is parsed, before anything clips it: a
-// key cut in two would no longer be recognised.
+// key cut in two would no longer be recognised. Entities are decoded first, so
+// that a key written with them is recognised too.
 const parseRedacted = (body: string, key: string): unknown =>
-  JSON.parse(body, (_name, value: unknown) =>
-    typeof value === 'string' ? redactKey(value, key) : value,
+  JSON.parse(body, (name, value: unknown) =>
+    typeof value === 'string'
+      ? redactKey(HTML_FIELDS.has(name) ? decodeHTML(value) : value, key)
+      : value,
   )
 
 function formatResults(

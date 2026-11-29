@@ -6,6 +6,7 @@ Versions follow [semver](https://semver.org). Each release's notes on GitHub are
 
 ### Fixed
 
+- `web_search`: titles and descriptions showed HTML entities (`&#x27;`, `&lt;`) instead of the characters, which garbled error messages and code in results.
 - `shell`: when a command was stopped (a timeout, a signal, too much output) or could not be started, the first line said only `exit code -1`, and the reason came last, labelled as the command's stderr. The reason is now on the first line, and a timeout says that `timeoutMs` can be raised.
 
 ## [0.8.2] - 2026-11-26

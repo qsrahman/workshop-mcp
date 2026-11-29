@@ -75,6 +75,7 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@mozilla/readability": "^0.6.0",
     "diff": "^9.0.0",
+    "entities": "^7.0.1",
     "execa": "^10.2.1",
     "linkedom": "^0.18.15",
     "robots-parser": "^3.1.1",
