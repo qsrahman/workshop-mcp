@@ -2,6 +2,12 @@
 
 Versions follow [semver](https://semver.org). Each release's notes on GitHub are taken from the matching section here, and a release tag fails to publish without one.
 
+## [Unreleased]
+
+### Fixed
+
+- `shell`: when a command was stopped (a timeout, a signal, too much output) or could not be started, the first line said only `exit code -1`, and the reason came last, labelled as the command's stderr. The reason is now on the first line, and a timeout says that `timeoutMs` can be raised.
+
 ## [0.8.2] - 2026-11-26
 
 ### Security

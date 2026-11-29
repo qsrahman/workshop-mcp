@@ -16,6 +16,8 @@ interface CommandResult {
   stdout: string
   stderr: string
   exitCode: number
+  /** Why the command was stopped or never ran; empty when it ended by itself. */
+  reason?: string
 }
 
 // Output is bounded so it can't flood the context window. Binary output (cat on
@@ -40,13 +42,14 @@ function outputText(raw: string): string {
  * newline and quote and adds a fixed frame, which costs tokens on every call.
  * A command that succeeded and printed only to stdout gives just that output;
  * the exit code is stated only when it is not 0, and stdout and stderr are
- * labelled only when both, or stderr alone, have something to say.
+ * labelled only when both, or stderr alone, have something to say. Why a command
+ * was stopped goes on the first line, which may be all a client shows.
  */
 export function formatResult(result: CommandResult): string {
-  const { ok, stdout, stderr, exitCode } = result
+  const { ok, stdout, stderr, exitCode, reason } = result
   if (ok && !stderr) return stdout || '(no output)'
   return [
-    ok ? '' : `exit code ${exitCode}`,
+    ok ? '' : `exit code ${exitCode}${reason ? `: ${reason}` : ''}`,
     stdout && `[stdout]\n${stdout}`,
     stderr && `[stderr]\n${stderr}`,
   ]
@@ -80,8 +83,8 @@ export async function runShell(
     forceKillAfterDelay: FORCE_KILL_DELAY_MS,
   })
 
-  const note = result.timedOut
-    ? `command timed out after ${timeoutMs}ms`
+  const reason = result.timedOut
+    ? `command timed out after ${timeoutMs}ms and was killed; pass a larger timeoutMs if it needs longer`
     : result.isMaxBuffer
       ? `output exceeded ${MAX_BUFFER_CHARS} characters and was cut off`
       : result.exitCode === undefined
@@ -92,7 +95,8 @@ export async function runShell(
   return {
     ok: !result.failed,
     stdout: outputText(result.stdout),
-    stderr: [outputText(result.stderr), note].filter(Boolean).join('\n'),
+    stderr: outputText(result.stderr),
+    reason,
     // a failed command never reports 0 (e.g. output overflow after a clean exit)
     exitCode: result.exitCode || (result.failed ? -1 : 0),
   }

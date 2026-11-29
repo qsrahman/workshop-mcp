@@ -44,13 +44,13 @@ describe('runShell', () => {
   it('explains a failure to start instead of returning an empty error', async () => {
     const result = await runShell('echo hi', path.join(dir, 'no-such-dir'))
     expect(result).toMatchObject({ ok: false, exitCode: -1 })
-    expect(result.stderr).toContain('cwd')
+    expect(result.reason).toContain('cwd')
   })
 
   it('reports the signal when a command is killed by one', async () => {
     const result = await run('kill -9 $$')
     expect(result).toMatchObject({ ok: false, exitCode: -1 })
-    expect(result.stderr).toContain('SIGKILL')
+    expect(result.reason).toContain('SIGKILL')
   })
 
   it('preserves leading whitespace in output', async () => {
@@ -98,12 +98,12 @@ describe('timeouts', () => {
     const result = await run('node -e "setTimeout(() => {}, 10000)"', 200)
     expect(Date.now() - start).toBeLessThan(5000)
     expect(result).toMatchObject({ ok: false, exitCode: -1 })
-    expect(result.stderr).toContain('timed out after 200ms')
+    expect(result.reason).toContain('timed out after 200ms')
   })
 
   it('kills processes the command started', async () => {
     const result = await run('sleep 60 & echo $! > pid; wait', 300)
-    expect(result.stderr).toContain('timed out after 300ms')
+    expect(result.reason).toContain('timed out after 300ms')
     const pid = Number(await fs.readFile(path.join(dir, 'pid'), 'utf-8'))
     const alive = () => {
       try {
@@ -134,7 +134,7 @@ describe('output limits', () => {
     expect(result.stdout.length).toBeLessThan(21_000)
     expect(result.stdout).toContain('characters omitted')
     expect(result.stderr).toContain('characters omitted')
-    expect(result.stderr).toContain('timed out after 1000ms')
+    expect(result.reason).toContain('timed out after 1000ms')
   })
 
   it('keeps the start and end of oversized output and leaves output that fits alone', async () => {
@@ -153,8 +153,8 @@ describe('output limits', () => {
       `node -e "process.stdout.write('a'.repeat(11 * 1024 * 1024))"`,
     )
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('output exceeded')
-    expect(result.stderr).not.toContain('timed out')
+    expect(result.reason).toContain('output exceeded')
+    expect(result.reason).not.toContain('timed out')
   })
 
   // A command can exit cleanly (code 0) before execa kills anything, so the
@@ -163,7 +163,7 @@ describe('output limits', () => {
     const result = await run(
       `node -e "process.stdout.write('a'.repeat(11 * 1024 * 1024))"`,
     )
-    expect(result.stderr).not.toContain('killed')
+    expect(result.reason).not.toContain('killed')
   })
 
   it('replaces binary stdout and stderr with a short note', async () => {
@@ -173,13 +173,13 @@ describe('output limits', () => {
     expect(out.stdout).not.toContain('abc')
     const err = await run("printf 'x\\000y' >&2; sleep 5", 300)
     expect(err.stderr).toContain('binary output omitted')
-    expect(err.stderr).toContain('timed out after 300ms')
+    expect(err.reason).toContain('timed out after 300ms')
   })
 
   it('stays small however much binary the command produces', async () => {
     const result = await run('head -c 30000000 /dev/zero', 30_000)
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('output exceeded')
+    expect(result.reason).toContain('output exceeded')
     expect(JSON.stringify(result).length).toBeLessThan(1000)
   })
 
@@ -226,9 +226,14 @@ describe('formatResult', () => {
     expect(formatResult(result('', 'warning', 0))).toBe('[stderr]\nwarning')
   })
 
-  it('keeps the note of a timeout, which is in stderr', async () => {
-    const text = formatResult(await run('sleep 5', 200))
-    expect(text).toContain('exit code')
-    expect(text).toContain('timed out after 200ms')
+  // A client may show only the first line of a failure.
+  it('says on the first line why a command was stopped', async () => {
+    const text = formatResult(await run('echo partial; sleep 5', 200))
+    expect(text.split('\n')[0]).toBe(
+      'exit code -1: command timed out after 200ms and was killed; pass a larger timeoutMs if it needs longer',
+    )
+    expect(text).toContain('[stdout]\npartial')
+    // the note is not passed off as something the command printed
+    expect(text).not.toContain('[stderr]')
   })
 })
